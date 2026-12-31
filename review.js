@@ -1,7 +1,7 @@
 // Scores a finished game against simulated players, and reviews it flight by flight.
 const Review = (() => {
   const G = typeof module !== "undefined" ? require("./game.js") : Game;
-  const PLAYERS = 400, VERSION = 2; // raise VERSION after changing the players: saved games are then rescored
+  const PLAYERS = 400, VERSION = 3; // raise VERSION after changing the players: saved games are then rescored
 
   // Does a city fit everything shown under "What you know"? Returns null, or the reason it does not.
   function misfit(g, c) {

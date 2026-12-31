@@ -17,7 +17,7 @@ console.log(cities.length, "cities, no duplicates, coordinates in range");
 
 // Only the three countries, with the requested number of cities from each.
 const inCountry = n => cities.filter(c => c.country === n).length;
-assert.deepEqual(["United States", "Mexico", "Canada"].map(inCountry), [71, 20, 10]); assert.equal(cities.length, 101);
+assert.deepEqual(["United States", "Mexico", "Canada"].map(inCountry), [69, 24, 10]); assert.equal(cities.length, 103);
 // Every city is on the part of the map that is shown, and every destination has a start at least 1,500 km away.
 {
   const V = new Function("return " + fs.readFileSync(path.join(__dirname, "index.html"), "utf8").match(/const FULL = (\{.*?\})/)[1])();
@@ -73,7 +73,7 @@ assert.deepEqual(["United States", "Mexico", "Canada"].map(inCountry), [71, 20, 
 {
   const Expert = require("./expert.js"), first = new Set(["San Francisco", "Merida", "Toronto"].map(n => Expert.play(find("Tulsa"), find(n), cities).moves[0].name));
   assert.equal(first.size, 1, "the first move changed with the answer");
-  for (const [a, b] of [["Miami", "Seattle"], ["Tijuana", "Montreal"], ["Anchorage", "Columbus Georgia"]]) {
+  for (const [a, b] of [["Miami", "Seattle"], ["Tijuana", "Montreal"], ["Anchorage", "Honolulu"]]) {
     const r = Expert.play(find(a), find(b), cities); assert.equal(r.moves.at(-1).city, find(b)); assert.equal(r.km, r.moves.reduce((s, m) => s + m.km, 0));
     console.log("God route:", a, r.moves.map(m => `> ${m.name} (${m.km} km, ${m.before}->${m.after})`).join(" "), "=", r.km, "km");
   }

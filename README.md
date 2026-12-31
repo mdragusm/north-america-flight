@@ -5,9 +5,11 @@ A copy of [City Flight](https://github.com/mdragusm/city-flight-game) with only 
 
 Play: https://mdragusm.github.io/north-america-flight/ (or open `index.html`). Scores are saved in each browser only.
 
-The 101 cities. A metro area counts once, under its main city, so suburbs are not in the game:
-- United States: the top 50 metro areas by population, plus 21 others from the top 50 by land area among cities of 100,000 people or more.
-- Mexico: the top 20 metro areas. Canada: the top 10 metro areas.
+The 103 cities. A metro area counts once, under its main city, so suburbs are not in the game:
+- United States: the top 50 metro areas by population, plus 17 others from the top 50 by land area among cities of 100,000 people or more.
+- Mexico: the top 20 metro areas. Canada: the top 10 metro areas except Kitchener.
+- Added by hand because they are well known: Honolulu, Buffalo, Cancun, Hermosillo, Acapulco, Oaxaca and Halifax.
+- Left out by hand: Augusta, Macon, Columbus (Georgia) and Fayetteville.
 
 Files:
 - `game.js`: rules and clues. `review.js`: score and flight review. `expert.js`: the "god route". `labels.js`: map labels.

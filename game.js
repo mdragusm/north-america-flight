@@ -9,7 +9,7 @@ const Game = (() => {
 
   // Adds capital (national, state or provincial) and sea (true / false / null = unclear, so never used as a clue).
   const UNCLEAR_SEA = ["Montreal", "Washington", "Philadelphia", "Quebec City", "New Orleans", // tidal rivers and lagoons
-    "Chicago", "Milwaukee", "Detroit", "Cleveland", "Toronto", "Hamilton"]; // Great Lakes
+    "Chicago", "Milwaukee", "Detroit", "Cleveland", "Buffalo", "Toronto", "Hamilton"]; // Great Lakes
   function addFacts(cities, countryText, seaKm) {
     const table = {};
     for (const line of countryText.trim().split("\n")) {

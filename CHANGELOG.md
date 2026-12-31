@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-12-30
+- Changed: 103 cities. Removed Augusta, Macon, Columbus (Georgia), Fayetteville and Kitchener as too little known.
+  Added Honolulu, Buffalo, Cancun, Hermosillo, Acapulco, Oaxaca and Halifax, which the rankings just missed.
 - Changed: 101 cities instead of 105. Rankings now use metro areas in all three countries, so suburbs like Ecatepec and Mesa are out.
   The land area list has a minimum of 100,000 people, applied before taking the top 50, and also skips suburbs
   (Fort Worth, Chesapeake, Scottsdale, Norman, Peoria, Aurora). Earlier saved games are rescored.

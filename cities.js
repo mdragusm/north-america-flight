@@ -1,10 +1,11 @@
 // One city per line: Name|Country|latitude|longitude  (south and west are negative)
 // Every city can be a guess, a start or a destination. In this order:
 //   United States, main city of the top 50 metro areas by population (2025 estimate): 50
-//   United States, others in the top 50 by land area among cities of 100,000 or more, without suburbs of the above: 21
+//   United States, others in the top 50 by land area among cities of 100,000 or more, without suburbs of the above: 21, minus 4 little-known ones
 //   Mexico, main city of the top 20 metro areas by population (2020 census): 20
-//   Canada, main city of the top 10 metro areas by population (2021 census): 10
-// Rankings: Wikipedia, December 2026. "Columbus Georgia" is spelled out because names must be unique.
+//   Canada, main city of the top 10 metro areas by population (2021 census): 10, minus Kitchener
+//   Well-known cities just outside those rankings, added by hand: 7
+// Rankings: Wikipedia, December 2026. Names must be unique.
 const CITY_DATA = `
 New York|United States|40.71|-74.01
 Los Angeles|United States|34.05|-118.24
@@ -57,13 +58,10 @@ Birmingham|United States|33.52|-86.81
 Grand Rapids|United States|42.96|-85.67
 Hartford|United States|41.76|-72.67
 Anchorage|United States|61.22|-149.90
-Augusta|United States|33.47|-81.97
 Lexington|United States|38.05|-84.50
 El Paso|United States|31.76|-106.49
-Macon|United States|32.83|-83.65
 Tucson|United States|32.22|-110.97
 Huntsville|United States|34.69|-86.56
-Columbus Georgia|United States|32.49|-84.94
 Colorado Springs|United States|38.86|-104.61
 Tulsa|United States|36.13|-95.94
 Albuquerque|United States|35.08|-106.65
@@ -74,7 +72,6 @@ Montgomery|United States|32.37|-86.30
 Omaha|United States|41.29|-95.94
 Mobile|United States|30.67|-88.10
 Bakersfield|United States|35.37|-119.02
-Fayetteville|United States|35.05|-78.88
 Lubbock|United States|33.59|-101.84
 Chattanooga|United States|35.05|-85.31
 Mexico City|Mexico|19.43|-99.13
@@ -106,5 +103,11 @@ Edmonton|Canada|53.55|-113.49
 Quebec City|Canada|46.81|-71.21
 Winnipeg|Canada|49.90|-97.14
 Hamilton|Canada|43.26|-79.87
-Kitchener|Canada|43.42|-80.47
+Honolulu|United States|21.31|-157.86
+Buffalo|United States|42.89|-78.88
+Cancun|Mexico|21.16|-86.85
+Hermosillo|Mexico|29.10|-110.95
+Acapulco|Mexico|16.86|-99.88
+Oaxaca|Mexico|17.07|-96.72
+Halifax|Canada|44.65|-63.58
 `;
