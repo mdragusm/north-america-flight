@@ -5,9 +5,9 @@ A copy of [City Flight](https://github.com/mdragusm/city-flight-game) with only 
 
 Play: https://mdragusm.github.io/north-america-flight/ (or open `index.html`). Scores are saved in each browser only.
 
-The 105 cities (city limits, not metro areas):
-- United States: the top 50 by population, plus the 25 others in the top 50 by land area.
-- Mexico: the top 20 by population. Canada: the top 10 by population.
+The 101 cities. A metro area counts once, under its main city, so suburbs are not in the game:
+- United States: the top 50 metro areas by population, plus 21 others from the top 50 by land area among cities of 100,000 people or more.
+- Mexico: the top 20 metro areas. Canada: the top 10 metro areas.
 
 Files:
 - `game.js`: rules and clues. `review.js`: score and flight review. `expert.js`: the "god route". `labels.js`: map labels.

@@ -17,7 +17,7 @@ console.log(cities.length, "cities, no duplicates, coordinates in range");
 
 // Only the three countries, with the requested number of cities from each.
 const inCountry = n => cities.filter(c => c.country === n).length;
-assert.deepEqual(["United States", "Mexico", "Canada"].map(inCountry), [75, 20, 10]); assert.equal(cities.length, 105);
+assert.deepEqual(["United States", "Mexico", "Canada"].map(inCountry), [71, 20, 10]); assert.equal(cities.length, 101);
 // Every city is on the part of the map that is shown, and every destination has a start at least 1,500 km away.
 {
   const V = new Function("return " + fs.readFileSync(path.join(__dirname, "index.html"), "utf8").match(/const FULL = (\{.*?\})/)[1])();
@@ -27,9 +27,9 @@ assert.deepEqual(["United States", "Mexico", "Canada"].map(inCountry), [75, 20, 
   }
 }
 
-// Length closed in from both sides must become an exact length (Tulsa 5, Norman 6, Chicago 7 -> Norman).
+// Length closed in from both sides must become an exact length (Tulsa 5, Mobile 6, Chicago 7 -> Mobile).
 {
-  const r = Game.start(find("Miami"), find("Norman"));
+  const r = Game.start(find("Miami"), find("Mobile"));
   const a = Game.fly(r, find("Tulsa")).clues, b = Game.fly(r, find("Chicago")).clues;
   assert(a.includes("More than 5 letters")); assert(b.includes("Exactly 6 letters")); assert.equal(r.known.length, 6);
   console.log("Length test:", a.join("; "), "->", b.join("; "));
