@@ -30,7 +30,7 @@ const Review = (() => {
   //   careful: half also use what a clue does not say (no "Starts with M" means it is not M)
   //   range: how far they roam, from the nearest 15% of fitting cities up to all of them
   //   slips: 1 guess in 10 ignores the clues
-  // With nothing left in mind they look through the full list, as a player can by typing a country.
+  // With nothing left in mind they look through the full list, as a player can by typing a state, province or country.
   function playOnce(from, dest, cities, rnd) {
     const memory = .35 + rnd() * .5, careful = rnd() < .5, range = .15 + rnd() * .85;
     const inMind = new Set(cities.filter(c => rnd() < (c.capital ? .9 : memory)));

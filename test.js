@@ -5,7 +5,7 @@ const text = fs.readFileSync(path.join(__dirname, "cities.js"), "utf8").match(/`
 const load = (file, names) => new Function(fs.readFileSync(path.join(__dirname, file), "utf8") + ";return [" + names + "]")();
 const [countryText] = load("countries.js", "COUNTRY_DATA"), [seaKm] = load("sea.js", "SEA_KM");
 const cities = Game.addFacts(Game.parseCities(text), countryText, seaKm), find = n => cities.find(c => c.name === n);
-for (const c of cities) assert(c.key && c.country && Math.abs(c.lat) <= 90 && Math.abs(c.lon) <= 180, c.name);
+for (const c of cities) assert(c.key && c.country && c.state && Math.abs(c.lat) <= 90 && Math.abs(c.lon) <= 180, c.name);
 assert.equal(new Set(cities.map(c => c.key)).size, cities.length, "duplicate city");
 const rows = countryText.trim().split("\n").map(l => l.split("|"));
 assert.equal(new Set(rows.map(r => r[0])).size, rows.length, "duplicate country");

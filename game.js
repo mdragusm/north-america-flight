@@ -3,8 +3,8 @@ const Game = (() => {
   const letters = s => s.normalize("NFD").replace(/[^a-z]/gi, "").toUpperCase();
 
   const parseCities = text => text.trim().split("\n").map(line => {
-    const [name, country, lat, lon] = line.split("|");
-    return { name, country, lat: +lat, lon: +lon, key: letters(name) };
+    const [name, country, state, lat, lon] = line.split("|");
+    return { name, country, state, lat: +lat, lon: +lon, key: letters(name) };
   });
 
   // Adds capital (national, state or provincial) and sea (true / false / null = unclear, so never used as a clue).

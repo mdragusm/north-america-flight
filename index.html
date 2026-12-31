@@ -34,7 +34,7 @@ section{background:var(--panel);border:1px solid var(--line);border-radius:8px;p
 </style></head><body>
 <header><h1>North America Flight</h1><button class="quiet" id="new">New game</button></header>
 <main><div>
-<form id="form" autocomplete="off"><input id="city" aria-label="City or country" placeholder="Type a city, or a country to list its cities"><button>Fly</button><ul id="list"></ul></form>
+<form id="form" autocomplete="off"><input id="city" aria-label="City, state or province" placeholder="Type a city, or a state or province to list its cities"><button>Fly</button><ul id="list"></ul></form>
 <div id="clue" role="status"></div>
 <div id="mapbox"><svg id="map" role="img" aria-label="Flight map"><g id="land"></g><g id="route"></g></svg><div class="zoom"><button data-z="0.6" aria-label="Zoom in">+</button><button data-z="1.67" aria-label="Zoom out">−</button><button data-z="0" aria-label="Reset map">⟲</button></div></div>
 <div id="hints"><button class="quiet" data-hint="letter">Reveal a letter</button><button class="quiet" data-hint="country">Reveal the country</button><button class="quiet" id="giveup">Give up</button><small class="dim" style="align-self:center">The more a hint narrows it down, the more km it adds. Gray countries have no city in the game.</small></div>
@@ -129,7 +129,7 @@ document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tab = b
 document.querySelectorAll("[data-hint]").forEach(b => b.onclick = () => { const h = Game.hint(g, b.dataset.hint, cities); if (h) { say(`Hint: ${h.text} (+${h.km.toLocaleString()} km)`); draw(); } });
 $("giveup").onclick = () => {
   if ($("giveup").textContent === "Give up") { $("giveup").textContent = "Really give up?"; setTimeout(() => ($("giveup").textContent = "Give up"), 4000); return; }
-  g.gaveUp = true; record(false); say(`It was ${g.dest.name}, ${g.dest.country}.`); draw();
+  g.gaveUp = true; record(false); say(`It was ${g.dest.name}, ${g.dest.state}.`); draw();
 };
 
 function newGame() {
@@ -138,21 +138,21 @@ function newGame() {
   let from = by("from");
   while (!from || from === dest) { from = pick(); if (Game.distanceKm(from, dest) < 1500) from = null; }
   g = Game.start(from, dest); g.custom = !!(by("dest") || by("from")); moved = false; home(); $("review").hidden = true;
-  $("city").value = ""; suggest(); say(`You are in ${from.name}, ${from.country}. Where is the destination?`); draw(); $("city").focus();
+  $("city").value = ""; suggest(); say(`You are in ${from.name}, ${from.state}. Where is the destination?`); draw(); $("city").focus();
 }
 const say = t => ($("clue").textContent = t);
 
 function suggest() {
   const t = Game.letters($("city").value), been = new Set(g.flights.map(f => f.city));
   const starts = c => c.key.startsWith(t);
-  options = !t ? [] : cities.filter(c => !been.has(c) && (starts(c) || Game.letters(c.country).startsWith(t)))
+  options = !t ? [] : cities.filter(c => !been.has(c) && (starts(c) || [c.state, c.country].some(x => Game.letters(x).startsWith(t))))
     .sort((a, b) => starts(b) - starts(a) || a.name.localeCompare(b.name)).slice(0, 40);
-  active = options[0] && starts(options[0]) ? 0 : -1; drawList(); // a country lists cities without preselecting one
+  active = options[0] && starts(options[0]) ? 0 : -1; drawList(); // a state, province or country lists cities without preselecting one
 }
 function drawList() {
   $("list").replaceChildren(...options.map((c, i) => {
     const li = document.createElement("li"); li.className = i === active ? "on" : "";
-    li.innerHTML = `<span><b>${c.name}</b>, ${c.country}</span><span class="dim">${c.key.length} letters</span>`;
+    li.innerHTML = `<span><b>${c.name}</b>, ${c.state}</span><span class="dim">${c.key.length} letters</span>`;
     li.onmousedown = e => { e.preventDefault(); $("city").value = c.name; options = []; drawList(); };
     return li;
   }));
@@ -174,7 +174,7 @@ $("form").onsubmit = e => {
   if (g.flights.some(f => f.city === city)) return say(`You already visited ${city.name}.`);
   const f = Game.fly(g, city), km = Game.totalKm(g);
   if (phone.matches && !inView(city)) { center(city); clamp(); }
-  say(g.won ? `You found it: ${city.name}, ${city.country}! ${g.flights.length} flight${g.flights.length === 1 ? "" : "s"}, ${km.toLocaleString()} km.${record(true)}` : "Clue: " + f.clues.join(" · "));
+  say(g.won ? `You found it: ${city.name}, ${city.state}! ${g.flights.length} flight${g.flights.length === 1 ? "" : "s"}, ${km.toLocaleString()} km.${record(true)}` : "Clue: " + f.clues.join(" · "));
   $("city").value = ""; options = []; drawList(); draw();
 };
 
@@ -189,8 +189,8 @@ function draw() {
   $("giveup").disabled = g.won || !!g.gaveUp;
   const km = Game.totalKm(g), k = g.known;
   $("total").textContent = km ? `${g.flights.length} · ${km.toLocaleString()} km` : "";
-  $("from").textContent = `Starting from ${g.from.name}, ${g.from.country}`;
-  $("flights").innerHTML = g.flights.map(f => `<div class="row"><span><b>${f.city.name}</b>, ${f.city.country}<br><small class="dim">${f.clues.join(" · ") || "Destination"}</small></span><span class="dim">${f.km.toLocaleString()} km</span></div>`).join("");
+  $("from").textContent = `Starting from ${g.from.name}, ${g.from.state}`;
+  $("flights").innerHTML = g.flights.map(f => `<div class="row"><span><b>${f.city.name}</b>, ${f.city.state}<br><small class="dim">${f.clues.join(" · ") || "Destination"}</small></span><span class="dim">${f.km.toLocaleString()} km</span></div>`).join("");
   $("flights").scrollTop = 1e6;
   const size = k.length ? `${k.length} letters` : k.max < Infinity ? (k.min > 1 ? `${k.min} to ${k.max} letters` : `Up to ${k.max} letters`) : k.min > 1 ? `At least ${k.min} letters` : "Length unknown";
   const tiles = k.length ? Array.from({ length: k.length }, (_, i) => k.at[i] || "") : [k.first || "", "…", k.last || ""];

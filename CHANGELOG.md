@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-30
+- Changed: cities show their state or province instead of their country, and typing one lists its cities. Typing a country still works.
 - Changed: 103 cities. Removed Augusta, Macon, Columbus (Georgia), Fayetteville and Kitchener as too little known.
   Added Honolulu, Buffalo, Cancun, Hermosillo, Acapulco, Oaxaca and Halifax, which the rankings just missed.
 - Changed: 101 cities instead of 105. Rankings now use metro areas in all three countries, so suburbs like Ecatepec and Mesa are out.
