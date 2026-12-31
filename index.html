@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>North America Flight</title>
+<style>
+:root{--bg:#10201f;--panel:#182d2b;--line:#2c4643;--text:#eef5f1;--dim:#9db5af;--accent:#ff7a59;--gold:#f4d35e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-bottom:1px solid var(--line)}
+h1{font-size:20px;margin:0}h2{font-size:16px;margin:0 0 10px}
+main{max-width:1160px;margin:20px auto;padding:0 16px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px}
+@media(max-width:850px){main{grid-template-columns:minmax(0,1fr)}}
+button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:10px 18px;cursor:pointer;background:var(--accent);color:#1c0d08}
+button.quiet{background:transparent;color:var(--text);border:1px solid var(--line)}
+button:disabled,input:disabled{opacity:.5;cursor:default}
+form{display:flex;gap:8px;position:relative}
+input{flex:1;min-width:0;font:inherit;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--text)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+#list{position:absolute;z-index:2;top:48px;left:0;right:0;margin:0;padding:4px;list-style:none;background:var(--panel);border:1px solid var(--line);border-radius:8px;max-height:260px;overflow:auto}
+#list:empty{display:none}#list li{padding:7px 10px;border-radius:5px;cursor:pointer;display:flex;justify-content:space-between}
+#list li.on,#list li:hover{background:var(--line)}
+#clue{margin:12px 0;padding:10px 14px;border-radius:8px;background:var(--gold);color:#221c00;font-weight:600;text-align:center}
+#mapbox{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+svg{display:block;width:100%;aspect-ratio:16/9;background:#1f4a55;cursor:grab;touch-action:none}
+@media(max-width:600px){svg{aspect-ratio:1}}
+.zoom{position:absolute;right:10px;bottom:10px;display:grid;gap:6px}.zoom button{width:36px;height:36px;padding:0;background:var(--bg);color:var(--text)}
+section{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:16px}
+.row{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.dim{color:var(--dim)}#flights{max-height:260px;overflow:auto}
+.tiles{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}.tiles b{width:26px;height:28px;display:grid;place-items:center;background:var(--bg);border-radius:5px;color:var(--gold)}
+#hints{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#hints button{padding:7px 12px;font-size:14px}
+#record,#review{max-width:1128px;margin:0 auto 20px}@media(max-width:1160px){#record,#review{margin:0 16px 20px}}#scoreline{margin:0 0 12px}#scoreline b{font-size:22px;color:var(--gold)}#review td:last-child{white-space:normal;min-width:220px}
+#stats{display:flex;flex-wrap:wrap;gap:8px 32px;margin-bottom:16px}#stats b{font-size:22px;display:block}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.tabs button{padding:7px 12px;font-size:14px}.tabs [aria-pressed=true]{background:var(--gold);color:#221c00}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}th,td{text-align:left;padding:7px 14px 7px 0;border-top:1px solid var(--line)}th{color:var(--dim);font-weight:500}.num{text-align:right}tr.new td{color:var(--gold)}
+</style></head><body>
+<header><h1>North America Flight</h1><button class="quiet" id="new">New game</button></header>
+<main><div>
+<form id="form" autocomplete="off"><input id="city" aria-label="City or country" placeholder="Type a city, or a country to list its cities"><button>Fly</button><ul id="list"></ul></form>
+<div id="clue" role="status"></div>
+<div id="mapbox"><svg id="map" role="img" aria-label="Flight map"><g id="land"></g><g id="route"></g></svg><div class="zoom"><button data-z="0.6" aria-label="Zoom in">+</button><button data-z="1.67" aria-label="Zoom out">−</button><button data-z="0" aria-label="Reset map">⟲</button></div></div>
+<div id="hints"><button class="quiet" data-hint="letter">Reveal a letter</button><button class="quiet" data-hint="country">Reveal the country</button><button class="quiet" id="giveup">Give up</button><small class="dim" style="align-self:center">The more a hint narrows it down, the more km it adds. Gray countries have no city in the game.</small></div>
+</div><aside>
+<section><h2>Your flights <span class="dim" id="total"></span></h2><div class="dim" id="from"></div><div id="flights"></div></section>
+<section><h2>What you know</h2><div id="known"></div></section>
+</aside></main>
+<section id="review" hidden><h2>How you played</h2><p id="scoreline"></p><div class="scroll" id="reviewtable"></div>
+<p class="dim" style="margin-bottom:0">"Typical" is how many cities that guess leaves on average. Lucky means it left half that or fewer. A city that could not be the answer is still a good guess when its clue was worth the flight.</p>
+<h2 style="margin-top:20px">God route</h2><p id="godline"></p><div class="scroll" id="godtable"></div><button class="quiet" id="godmap" style="margin-top:12px"></button></section>
+<section id="record"><h2>Your record</h2><div id="stats"></div>
+<div class="tabs"><button class="quiet" data-tab="best">Best played</button><button class="quiet" data-tab="flights">Fewest flights</button><button class="quiet" data-tab="km">Shortest distance</button><button class="quiet" data-tab="extra">Least extra</button><button class="quiet" data-tab="history">History</button></div>
+<div class="scroll" id="table"></div></section>
+<script src="world.js"></script><script src="cities.js"></script><script src="countries.js"></script><script src="sea.js"></script><script src="game.js"></script><script src="labels.js"></script><script src="review.js"></script><script src="expert.js"></script>
+<script>
+const $ = id => document.getElementById(id), cities = Game.addFacts(Game.parseCities(CITY_DATA), COUNTRY_DATA, SEA_KM);
+const FULL = { x: -172, y: -78, w: 120, h: 67.5 }; // the part of the world shown; build-map.js reads it too
+const phone = matchMedia("(max-width:600px)"), aspect = () => phone.matches ? 1 : 16 / 9; // same as the svg rules in the CSS
+let moved = false, g, view, options = [], active = 0;
+const pick = () => cities[Math.floor(Math.random() * cities.length)];
+
+// Finished games are kept in this browser only.
+const STORE = "north-america-flight-history"; // not the original game's name: both sites share one browser storage
+let saved = [], tab = "best", latest = null, canSave = true;
+function loadSaved() { try { const a = JSON.parse(localStorage.getItem(STORE)); saved = Array.isArray(a) ? a : []; } catch { saved = []; } }
+const byFlights = (a, b) => a.flights - b.flights || a.km - b.km, byKm = (a, b) => a.km - b.km || a.flights - b.flights;
+const extra = x => Math.max(0, x.km - x.direct), byExtra = (a, b) => extra(a) - extra(b) || a.flights - b.flights || a.km - b.km;
+const byBest = (a, b) => (b.score ?? -1) - (a.score ?? -1) || byExtra(a, b);
+const findCity = n => cities.find(c => c.name === n);
+
+// Games saved before scores existed (or scored with older players) are scored a few at a time.
+function scoreOldGames() {
+  const todo = saved.filter(x => x.won && x.scoreVersion !== Review.VERSION).slice(0, 3);
+  if (!todo.length) return;
+  for (const x of todo) {
+    const a = findCity(x.from), b = findCity(x.dest);
+    x.score = a && b ? Review.score(a, b, x.km, cities).score : null; x.scoreVersion = Review.VERSION;
+  }
+  try { localStorage.setItem(STORE, JSON.stringify(saved)); } catch { canSave = false; }
+  drawRecord(); setTimeout(scoreOldGames, 30);
+}
+function showReview(result) {
+  $("review").hidden = false;
+  $("scoreline").innerHTML = g.won ? `<b>${result.score}%</b> Better than ${result.score}% of ${Review.PLAYERS} simulated players on this route. They averaged ${result.km.toLocaleString()} km and ${result.flights.toFixed(1)} flights.` :
+    `You gave up, so this game scores 0%. Simulated players averaged ${result.km.toLocaleString()} km and ${result.flights.toFixed(1)} flights on this route.`;
+  const rows = Review.review(g, cities);
+  $("reviewtable").innerHTML = '<table><tr><th>Move</th><th class="num">Distance</th><th class="num">Cities left</th><th class="num">Typical</th><th>Verdict</th><th>Note</th></tr>' +
+    rows.map(r => `<tr><td>${r.name}</td><td class="num">${r.km.toLocaleString()} km</td><td class="num">${r.before} → ${r.won ? "found" : r.after}</td><td class="num">${r.won || !r.typical ? "–" : Math.max(1, Math.round(r.typical))}</td><td>${r.verdict}</td><td class="dim">${r.note || ""}</td></tr>`).join("") + "</table>";
+}
+// How the expert would have played the same start and destination, from clues alone.
+function showGod(game) {
+  if (game !== g) return; // a new game started meanwhile
+  const x = Expert.play(g.from, g.dest, cities), diff = Game.totalKm(g) - x.km, km = n => n.toLocaleString() + " km";
+  const flights = `${x.flights} flight${x.flights === 1 ? "" : "s"}`;
+  $("godline").textContent = `${km(x.km)} in ${flights}, using only the clues and never the answer. ` + (!g.won ? "" : diff > 0 ? `You flew ${km(diff)} more.` : diff < 0 ? `You beat it by ${km(-diff)}!` : "You matched it exactly.");
+  $("godtable").innerHTML = '<table><tr><th>Move</th><th class="num">Distance</th><th class="num">Cities left</th><th>What it learned</th></tr>' + x.moves.map(m =>
+    `<tr><td>${m.name}</td><td class="num">${km(m.km)}</td><td class="num">${m.before} → ${m.after || "found"}</td><td class="dim">${m.clue || ""}</td></tr>`).join("") + "</table>";
+  g.god = [g.from, ...x.moves.filter(m => m.city).map(m => m.city)]; g.showGod = false; godButton();
+}
+const godButton = () => ($("godmap").textContent = g.showGod ? "Hide it on the map" : "Show it on the map");
+$("godmap").onclick = () => { if (!g.god) return; g.showGod = !g.showGod; godButton(); drawMap(); if (g.showGod) $("mapbox").scrollIntoView({ block: "center" }); };
+
+function record(won) {
+  const result = Review.score(g.from, g.dest, Game.totalKm(g), cities);
+  showReview(result);
+  $("godline").textContent = "Working it out…"; $("godtable").innerHTML = ""; $("godmap").textContent = "Show it on the map";
+  const game = g; setTimeout(() => showGod(game), 30);
+  if (g.custom || g.saved) return "";
+  g.saved = true; loadSaved(); // re-read first, in case another tab finished a game
+  latest = { date: new Date().toISOString(), from: g.from.name, dest: g.dest.name, won, flights: g.flights.length, km: Game.totalKm(g), direct: Game.distanceKm(g.from, g.dest), hints: g.hints.length,
+    score: won ? result.score : 0, scoreVersion: Review.VERSION, path: g.flights.map(f => f.city.name) };
+  saved.push(latest);
+  try { localStorage.setItem(STORE, JSON.stringify(saved)); } catch { canSave = false; }
+  drawRecord();
+  if (!won) return "";
+  const place = order => saved.filter(x => x.won).sort(order).indexOf(latest) + 1;
+  return ` Your #${place(byBest)} best played, #${place(byFlights)} for flights, #${place(byKm)} for distance and #${place(byExtra)} for least extra.`;
+}
+function drawRecord() {
+  const wins = saved.filter(x => x.won), avg = k => wins.length ? wins.reduce((s, x) => s + x[k], 0) / wins.length : 0;
+  const recent = saved.slice(-10).map(x => x.won ? x.score : 0).filter(x => typeof x === "number");
+  $("stats").innerHTML = [[recent.length > 1 ? `Average score, last ${recent.length}` : "Average score", recent.length ? Math.round(recent.reduce((a, b) => a + b, 0) / recent.length) + "%" : "–"], ["Games", saved.length], ["Found", saved.length ? Math.round(100 * wins.length / saved.length) + "%" : "–"],
+    ["Average flights", wins.length ? avg("flights").toFixed(1) : "–"], ["Average distance", wins.length ? Math.round(avg("km")).toLocaleString() + " km" : "–"]]
+    .map(([a, b]) => `<span class="dim"><b style="color:var(--text)">${b}</b>${a}</span>`).join("");
+  document.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-pressed", b.dataset.tab === tab));
+  const hist = tab === "history", list = hist ? [...saved].reverse() : wins.sort({ best: byBest, km: byKm, extra: byExtra }[tab] || byFlights).slice(0, 10);
+  $("table").innerHTML = (canSave ? "" : "<p>This browser is blocking saved data, so these results will be lost when you close the page.</p>") + (!list.length ? `<p class="dim">${hist ? "Finished games will appear here." : "Find a destination to get on the board."}</p>` :
+    `<table><tr><th>${hist ? "Result" : "#"}</th><th>Route</th><th class="num">Score</th><th class="num">Flights</th><th class="num">Distance</th><th class="num">Direct route</th><th class="num">Extra</th><th class="num">Hints</th><th>Date</th></tr>` +
+    list.map((x, i) => `<tr class="${x === latest ? "new" : ""}"><td>${hist ? (x.won ? "Found" : "Gave up") : i + 1}</td><td>${x.from} to ${x.dest}</td><td class="num">${x.won ? (typeof x.score === "number" ? x.score + "%" : "…") : "0%"}</td><td class="num">${x.flights}</td><td class="num">${x.km.toLocaleString()} km</td><td class="num">${x.direct.toLocaleString()} km</td><td class="num">${x.won ? "+" + extra(x).toLocaleString() + " km" : "–"}</td><td class="num">${x.hints}</td><td>${new Date(x.date).toLocaleDateString()}</td></tr>`).join("") + "</table>");
+}
+document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tab = b.dataset.tab; drawRecord(); });
+document.querySelectorAll("[data-hint]").forEach(b => b.onclick = () => { const h = Game.hint(g, b.dataset.hint, cities); if (h) { say(`Hint: ${h.text} (+${h.km.toLocaleString()} km)`); draw(); } });
+$("giveup").onclick = () => {
+  if ($("giveup").textContent === "Give up") { $("giveup").textContent = "Really give up?"; setTimeout(() => ($("giveup").textContent = "Give up"), 4000); return; }
+  g.gaveUp = true; record(false); say(`It was ${g.dest.name}, ${g.dest.country}.`); draw();
+};
+
+function newGame() {
+  const q = new URLSearchParams(location.search), by = n => cities.find(c => c.key === Game.letters(q.get(n) || ""));
+  const dest = by("dest") || pick();
+  let from = by("from");
+  while (!from || from === dest) { from = pick(); if (Game.distanceKm(from, dest) < 1500) from = null; }
+  g = Game.start(from, dest); g.custom = !!(by("dest") || by("from")); moved = false; home(); $("review").hidden = true;
+  $("city").value = ""; suggest(); say(`You are in ${from.name}, ${from.country}. Where is the destination?`); draw(); $("city").focus();
+}
+const say = t => ($("clue").textContent = t);
+
+function suggest() {
+  const t = Game.letters($("city").value), been = new Set(g.flights.map(f => f.city));
+  const starts = c => c.key.startsWith(t);
+  options = !t ? [] : cities.filter(c => !been.has(c) && (starts(c) || Game.letters(c.country).startsWith(t)))
+    .sort((a, b) => starts(b) - starts(a) || a.name.localeCompare(b.name)).slice(0, 40);
+  active = options[0] && starts(options[0]) ? 0 : -1; drawList(); // a country lists cities without preselecting one
+}
+function drawList() {
+  $("list").replaceChildren(...options.map((c, i) => {
+    const li = document.createElement("li"); li.className = i === active ? "on" : "";
+    li.innerHTML = `<span><b>${c.name}</b>, ${c.country}</span><span class="dim">${c.key.length} letters</span>`;
+    li.onmousedown = e => { e.preventDefault(); $("city").value = c.name; options = []; drawList(); };
+    return li;
+  }));
+  $("list").children[active]?.scrollIntoView({ block: "nearest" });
+}
+$("city").oninput = suggest;
+$("city").onblur = () => { options = []; drawList(); };
+$("city").onkeydown = e => {
+  if (e.key === "Escape") { options = []; drawList(); }
+  if (!options.length || !["ArrowDown", "ArrowUp"].includes(e.key)) return;
+  e.preventDefault(); active = e.key === "ArrowDown" ? (active + 1) % options.length : (active <= 0 ? options.length : active) - 1; drawList();
+};
+$("form").onsubmit = e => {
+  e.preventDefault();
+  const t = Game.letters($("city").value);
+  const city = (active <= 0 && cities.find(c => c.key === t)) || options[active];
+  if (!t || g.won || g.gaveUp) return;
+  if (!city) return say(options.length ? "Pick one of the cities in the list." : "That city isn't in this game. Try another.");
+  if (g.flights.some(f => f.city === city)) return say(`You already visited ${city.name}.`);
+  const f = Game.fly(g, city), km = Game.totalKm(g);
+  if (phone.matches && !inView(city)) { center(city); clamp(); }
+  say(g.won ? `You found it: ${city.name}, ${city.country}! ${g.flights.length} flight${g.flights.length === 1 ? "" : "s"}, ${km.toLocaleString()} km.${record(true)}` : "Clue: " + f.clues.join(" · "));
+  $("city").value = ""; options = []; drawList(); draw();
+};
+
+function draw() {
+  $("city").disabled = $("form").querySelector("button").disabled = g.won || !!g.gaveUp;
+  const games = g.won || g.gaveUp ? [] : Game.possible(g, cities);
+  document.querySelectorAll("[data-hint]").forEach(b => {
+    const type = b.dataset.hint, open = Game.canHint(g, type);
+    b.disabled = !open;
+    b.textContent = { letter: "Reveal a letter", country: "Reveal the country" }[type] + (open ? ` (about ${Game.estimate(g, type, cities, games).toLocaleString()} km)` : "");
+  });
+  $("giveup").disabled = g.won || !!g.gaveUp;
+  const km = Game.totalKm(g), k = g.known;
+  $("total").textContent = km ? `${g.flights.length} · ${km.toLocaleString()} km` : "";
+  $("from").textContent = `Starting from ${g.from.name}, ${g.from.country}`;
+  $("flights").innerHTML = g.flights.map(f => `<div class="row"><span><b>${f.city.name}</b>, ${f.city.country}<br><small class="dim">${f.clues.join(" · ") || "Destination"}</small></span><span class="dim">${f.km.toLocaleString()} km</span></div>`).join("");
+  $("flights").scrollTop = 1e6;
+  const size = k.length ? `${k.length} letters` : k.max < Infinity ? (k.min > 1 ? `${k.min} to ${k.max} letters` : `Up to ${k.max} letters`) : k.min > 1 ? `At least ${k.min} letters` : "Length unknown";
+  const tiles = k.length ? Array.from({ length: k.length }, (_, i) => k.at[i] || "") : [k.first || "", "…", k.last || ""];
+  $("known").innerHTML = `<div class="dim">${size}</div><div class="tiles">${tiles.map(t => `<b>${t}</b>`).join("")}</div>` +
+    g.directions.map(d => `<div class="row"><span><b>${d.word}</b> of ${d.city.name}</span></div>`).join("") +
+    Object.values(g.facts).map(t => `<div class="row">${t}</div>`).join("") +
+    g.hints.map(h => `<div class="row"><span>${h.text}</span><span class="dim">+${h.km.toLocaleString()} km</span></div>`).join("");
+  drawMap();
+}
+const measure = document.createElement("canvas");
+function drawMap() {
+  const s = view.w / 100 * Math.max(1, 500 / ($("map").clientWidth || 500)), b = g.box, stops = [g.from, ...g.flights.map(f => f.city)];
+  const rect = (x, y, w, h) => w > 0 && h > 0 ? `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#0a1413" opacity=".7"/>` : "";
+  let o = "";
+  o += rect(-180, -90, 360, 90 - b.north) + rect(-180, -b.south, 360, 90 + b.south);
+  o += rect(-180, -b.north, b.west + 180, b.north - b.south) + rect(b.east, -b.north, 180 - b.east, b.north - b.south);
+  for (let i = 1; i < stops.length; i++) {
+    const p = stops[i - 1], c = stops[i], d = c.lon - p.lon, wrap = Math.abs(d) > 180 ? (d > 0 ? -360 : 360) : 0;
+    const line = (x1, x2) => `<path d="M${x1} ${-p.lat}L${x2} ${-c.lat}" stroke="var(--accent)" stroke-width="${s * .4}"/>`;
+    o += line(p.lon, c.lon + wrap) + (wrap ? line(p.lon - wrap, c.lon) : "");
+  }
+  const god = g.showGod ? g.god : [];
+  for (let i = 1; i < god.length; i++) {
+    const p = god[i - 1], c = god[i], d = c.lon - p.lon, wrap = Math.abs(d) > 180 ? (d > 0 ? -360 : 360) : 0;
+    const line = (x1, x2) => `<path d="M${x1} ${-p.lat}L${x2} ${-c.lat}" stroke="var(--gold)" stroke-width="${s * .4}" stroke-dasharray="${s} ${s * .7}"/>`;
+    o += line(p.lon, c.lon + wrap) + (wrap ? line(p.lon - wrap, c.lon) : "");
+  }
+  const godOnly = god.filter(c => !stops.includes(c));
+  godOnly.forEach(c => (o += `<circle cx="${c.lon}" cy="${-c.lat}" r="${s * .65}" fill="var(--gold)"/>`));
+  // One label per city, even if the route comes back to where it started.
+  const named = [...godOnly, ...stops.filter((c, i) => stops.lastIndexOf(c) === i)], pen = measure.getContext("2d");
+  const spots = placeLabels(named.map((c, i) => {
+    pen.font = `${i === named.length - 1 ? 700 : 400} 100px system-ui, sans-serif`;
+    return { x: c.lon, y: -c.lat, width: pen.measureText(c.name).width / 100 * s * 2.2 + s * .4 };
+  }), view, s);
+  named.forEach((c, i) => {
+    const p = spots[i]; if (!p || !p.far) return;
+    o += `<path d="M${c.lon} ${-c.lat}L${Math.max(p.l, Math.min(p.r, c.lon))} ${Math.max(p.t, Math.min(p.b, -c.lat))}" stroke="#fff" stroke-opacity=".7" stroke-width="${s * .15}"/>`;
+  });
+  stops.forEach((c, i) => {
+    const last = i === stops.length - 1;
+    o += `<circle cx="${c.lon}" cy="${-c.lat}" r="${s * (last ? 1 : .65)}" fill="var(--accent)" stroke="#fff" stroke-width="${last ? s * .3 : 0}"/>`;
+  });
+  named.forEach((c, i) => {
+    const last = i === named.length - 1, p = spots[i]; if (!p) return;
+    o +=
+      `<text x="${p.l + s * .2}" y="${p.b - s * .6}" font-size="${s * 2.2}" font-weight="${last ? 700 : 400}" fill="#fff" stroke="#10201f" stroke-width="${s * .4}" paint-order="stroke">${c.name}</text>`;
+  });
+  $("route").innerHTML = o; moveMap();
+}
+const moveMap = () => $("map").setAttribute("viewBox", `${view.x} ${view.y} ${view.w} ${view.h}`);
+const current = () => g.flights.at(-1)?.city || g.from;
+const center = c => { view.x = c.lon - view.w / 2; view.y = -c.lat - view.h / 2; };
+const inView = c => c.lon > view.x && c.lon < view.x + view.w && -c.lat > view.y && -c.lat < view.y + view.h;
+// The map at full height. On a phone that is only part of the world, so it opens on the current city; − shows the rest.
+function home() { view = { ...FULL, w: FULL.h * aspect() }; center(current()); clamp(); }
+function clamp() {
+  view.x = Math.min(FULL.x + FULL.w - view.w, Math.max(FULL.x, view.x)); view.y = Math.min(FULL.y + FULL.h - view.h, Math.max(FULL.y, view.y));
+  if (view.h > FULL.h) view.y = FULL.y + (FULL.h - view.h) / 2; // zoomed out on a phone: sea above and below
+}
+function zoom(f, cx = view.x + view.w / 2, cy = view.y + view.h / 2) {
+  const w = Math.min(FULL.w, Math.max(5, view.w * f)), r = w / view.w;
+  view = { x: cx - (cx - view.x) * r, y: cy - (cy - view.y) * r, w, h: view.h * r }; clamp(); drawMap();
+}
+// The buttons keep the current city centered until the player moves the map themselves.
+function zoomButton(f) {
+  if (!moved) center(current());
+  zoom(f);
+}
+document.querySelectorAll("[data-z]").forEach(b => b.onclick = () => {
+  if (+b.dataset.z) { zoomButton(+b.dataset.z); }
+  else { moved = false; home(); drawMap(); }
+});
+const map = $("map");
+map.onwheel = e => { e.preventDefault(); moved = true; const r = map.getBoundingClientRect(); zoom(e.deltaY < 0 ? .8 : 1.25, view.x + (e.clientX - r.left) / r.width * view.w, view.y + (e.clientY - r.top) / r.height * view.h); };
+// One finger (or the mouse) drags, two fingers pinch. The map point under the fingers stays under them.
+const fingers = new Map(); let grip = null;
+function hold() {
+  const p = [...fingers.values()].slice(0, 2), r = map.getBoundingClientRect(); if (!p.length) return null;
+  const x = p.reduce((t, f) => t + f.x, 0) / p.length - r.left, y = p.reduce((t, f) => t + f.y, 0) / p.length - r.top;
+  return { x: x / r.width, y: y / r.height, gap: p[1] ? Math.max(10, Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y)) : 0 };
+}
+const regrip = () => { const h = hold(); grip = h && { ...h, view: { ...view } }; };
+map.onpointerdown = e => { fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); map.setPointerCapture(e.pointerId); regrip(); };
+map.onpointermove = e => {
+  if (!fingers.has(e.pointerId)) return;
+  fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = true;
+  const h = hold(), v = grip.view, w = h.gap ? Math.min(FULL.w, Math.max(5, v.w * grip.gap / h.gap)) : v.w, tall = v.h * w / v.w;
+  view = { x: v.x + grip.x * v.w - h.x * w, y: v.y + grip.y * v.h - h.y * tall, w, h: tall }; clamp(); moveMap();
+};
+map.onpointerup = map.onpointercancel = e => { if (fingers.delete(e.pointerId)) { regrip(); drawMap(); } }; // labels settle after a drag
+phone.onchange = () => { home(); drawMap(); };
+$("new").onclick = newGame;
+// The land never changes, so it is drawn once; only the route and shading are redrawn.
+$("land").innerHTML = [[EMPTY_PATH, "#4b5f62"], [WORLD_PATH, "#5f8f5b"]].map(([d, color]) =>
+  `<path d="${d}" fill="${color}" fill-rule="evenodd" stroke="#1d3a28" stroke-width=".7" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`).join("");
+loadSaved(); drawRecord(); newGame(); setTimeout(scoreOldGames, 200);
+</script></body></html>
